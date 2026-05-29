@@ -1,0 +1,28 @@
+# Environment
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Vector store
+chroma_store/
+
+# Logs
+*.log
+
+# Chainlit runtime
+.chainlit/
+.files/
+.last_cid.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Notepad
+comandstorunproject.txt

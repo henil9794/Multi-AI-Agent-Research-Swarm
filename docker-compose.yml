@@ -1,0 +1,72 @@
+# Docker Compose for the Multi-Agent Research Swarm.
+#
+#   docker compose up -d                 # start Postgres + Redis (the backing services)
+#   docker compose --profile app up -d   # also build & run the swarm API in a container
+#
+# With just Postgres + Redis running, your local `python main.py` connects to
+# them via localhost (the URLs already in .env) and the Redis/Postgres warnings
+# disappear. The `init.sql` schema is applied automatically on first boot.
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: research_swarm_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: research_swarm
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Auto-apply the schema on first initialization (empty data dir only).
+      - ./database/migrations/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d research_swarm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    container_name: research_swarm_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional: run the swarm itself in a container. Enabled only with
+  # `--profile app`. It talks to the other services by name (postgres/redis),
+  # overriding the localhost URLs from .env.
+  app:
+    build: .
+    container_name: research_swarm_app
+    profiles: ["app"]
+    restart: unless-stopped
+    env_file:
+      - .env                                  # supplies OPENROUTER_API_KEY, TAVILY_API_KEY
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/research_swarm
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"                           # FastAPI: http://localhost:8000/docs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./chroma_store:/app/chroma_store       # persist the vector store
+      - model_cache:/root/.cache               # persist the downloaded MiniLM model
+
+volumes:
+  pgdata:
+  redisdata:
+  model_cache:

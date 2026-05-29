@@ -1,0 +1,25 @@
+# VCS
+.git
+.gitignore
+
+# Secrets (provided at runtime via env_file, never baked into the image)
+.env
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Local data / artifacts (mounted as volumes instead)
+chroma_store/
+*.log
+
+# Virtualenvs
+.venv/
+venv/
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
